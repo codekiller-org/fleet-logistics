@@ -34,7 +34,7 @@ ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0 -Djava.security.egd=file:/dev/./urandom
 
 # Healthcheck so Coolify/Traefik knows when the app is ready.
 # Uses a TCP socket check instead of wget/curl (which aren't in eclipse-temurin:17-jre).
-HEALTHCHECK --interval=15s --timeout=5s --start-period=90s --retries=10 \
+HEALTHCHECK --interval=15s --timeout=5s --start-period=180s --retries=10 \
   CMD (exec 3<>/dev/tcp/127.0.0.1/8080) >/dev/null 2>&1 || exit 1
 
 # Always listen on port 8080 (Coolify's Traefik proxy routes to this port).
