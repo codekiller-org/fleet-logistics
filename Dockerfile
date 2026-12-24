@@ -27,11 +27,16 @@ USER spring
 EXPOSE 8080
 
 # Build label forces Coolify to detect a new build fingerprint and rebuild
-LABEL com.fleet.build.version="20261224-1"
+LABEL com.fleet.build.version="20261224-2"
 
 ENV SPRING_PROFILES_ACTIVE=prod
-ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0"
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0 -Djava.security.egd=file:/dev/./urandom"
 
-# exec lets Java receive stop signals so it can shut down cleanly;
-# PORT lets hosts like Render, Railway or Cloud Run pick the port
-ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -Dserver.port=${PORT:-8080} -jar app.jar"]
+# Healthcheck so Coolify/Traefik knows when the app is ready.
+# Spring Boot has no default actuator endpoint, so we check if port 8080 accepts connections.
+HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
+  CMD wget --spider -q http://localhost:8080/ || exit 1
+
+# Always listen on port 8080 (Coolify's Traefik proxy routes to this port).
+# Do NOT use ${PORT} — Coolify may inject a different PORT that Traefik doesn't expect.
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -Dserver.port=8080 -Dserver.address=0.0.0.0 -jar app.jar"]
