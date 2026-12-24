@@ -26,6 +26,9 @@ USER spring
 
 EXPOSE 8080
 
+# Build label forces Coolify to detect a new build fingerprint and rebuild
+LABEL com.fleet.build.version="20261224-1"
+
 ENV SPRING_PROFILES_ACTIVE=prod
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0"
 
