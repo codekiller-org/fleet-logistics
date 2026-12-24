@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard — Fleet Logistics</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f1f5f9; color: #0f172a; display: flex; min-height: 100vh; }
+        .sidebar { width: 240px; background: #0f172a; color: #e2e8f0; display: flex; flex-direction: column; flex-shrink: 0; }
+        .sidebar-brand { padding: 20px; font-size: 1.15rem; font-weight: bold; color: #38bdf8; border-bottom: 1px solid #1e293b; }
+        .sidebar nav { flex: 1; padding: 12px 0; }
+        .sidebar nav a { display: block; padding: 12px 20px; color: #cbd5e1; text-decoration: none; cursor: pointer; transition: background 0.2s; }
+        .sidebar nav a:hover, .sidebar nav a.active { background: #1e293b; color: #fff; border-left: 4px solid #38bdf8; padding-left: 16px; }
+        .sidebar-footer { padding: 16px 20px; border-top: 1px solid #1e293b; }
+        .btn-logout { width: 100%; padding: 9px; background: #dc2626; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        header { background: #fff; padding: 14px 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: center; }
+        .content { padding: 24px; max-width: 1200px; width: 100%; }
+        .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
+        .card { background: #fff; padding: 18px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow-x: auto; margin-bottom: 16px; }
+        .card h3 { margin: 0 0 10px; color: #475569; font-size: 0.95rem; }
+        .stat { font-size: 1.8rem; font-weight: bold; color: #0f172a; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .btn-primary { display: inline-block; padding: 8px 14px; background: #2563eb; color: #fff; border: none; border-radius: 6px; text-decoration: none; cursor: pointer; font-size: 0.88rem; }
+        .btn-green { padding: 6px 10px; background: #16a34a; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.82rem; }
+        .btn-red { padding: 6px 10px; background: #dc2626; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.82rem; margin-left: 4px; }
+        input, select { padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 0.88rem; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+        th { background: #f8fafc; color: #475569; }
+        .badge { padding: 3px 8px; border-radius: 12px; font-size: 0.78rem; font-weight: bold; background: #e2e8f0; }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+<aside class="sidebar">
+    <div class="sidebar-brand">Fleet Logistics<br><small style="color:#94a3b8;font-weight:normal;">ADMIN PANEL</small></div>
+    <nav>
+        <a class="active" onclick="showTab('overview', this)">Muhtasari</a>
+        <a onclick="showTab('vehicles', this)">Magari (Vehicles)</a>
+        <a onclick="showTab('deliveries', this)">Oda, Dispatch & Futa</a>
+        <a onclick="showTab('users', this)">Watumiaji</a>
+        <a onclick="showTab('inquiries', this)">Maswali ya Wateja</a>
+        <a href="/">Ramani & Gemini AI</a>
+            <a onclick="showTab('registerDriver', this)">Sajili Dereva</a>
+    </nav>
+    <div class="sidebar-footer">
+        <div id="userInfo" style="font-size:0.85rem;margin-bottom:10px;color:#94a3b8;"></div>
+        <button class="btn-logout" onclick="logout()">Toka</button>
+    </div>
+</aside>
+
+<div class="main">
+    <header>
+        <strong id="pageTitle">Muhtasari wa Mfumo</strong>
+        <a class="btn-primary" href="/">Ramani & AI</a>
+    </header>
+    <div class="content">
+        <div id="overview" class="section active">
+            <div class="cards">
+                <div class="card"><h3>Magari Jumla</h3><div class="stat" id="stTotalVehicles">-</div></div>
+                <div class="card"><h3>Yapo Safarini (ON_TRIP)</h3><div class="stat" id="stOnTrip">-</div></div>
+                <div class="card"><h3>Mizigo Hai</h3><div class="stat" id="stActiveDeliveries">-</div></div>
+                                <div class="card"><h3>Watumiaji</h3><div class="stat" id="stTotalUsers">-</div></div>
+            </div>
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap:16px; margin-top:16px;">
+                <div class="card">
+                    <h3>Hali ya Mizigo</h3>
+                    <canvas id="deliveriesChart" height="200"></canvas>
+                </div>
+                <div class="card">
+                    <h3>Hali ya Magari</h3>
+                    <canvas id="vehiclesChart" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div id="vehicles" class="section">
+            <div class="card">
+                <h3>Ongeza Gari Jipya</h3>
+                <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
+                    <input type="text" id="newPlate" placeholder="Plate (Mf: T 850 XYZ)">
+                    <input type="text" id="newModel" placeholder="Model (Mf: Isuzu NPR)">
+                    <input type="number" id="newCapacity" placeholder="Uwezo Kg (Mf: 3000)" style="width:160px;">
+                    <button class="btn-primary" onclick="addVehicle()">Ongeza Gari</button>
+                    <span id="vehMsg" style="font-size:0.88rem;color:#16a34a;"></span>
+                </div>
+            </div>
+            <div class="card">
+                <h3>Orodha ya Magari (MySQL)</h3>
+                <table>
+                    <thead><tr><th>ID</th><th>Plate Number</th><th>Model</th><th>Uwezo (Kg)</th><th>Hali</th><th>Badili Hali</th></tr></thead>
+                    <tbody id="vehiclesBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+                <div id="deliveries" class="section">
+            <div class="card">
+                <h3>Sajili Mzigo Mpya (Create Delivery)</h3>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap:10px; margin-bottom:10px;">
+                    <input id="delCustomer" placeholder="Jina la Mteja" style="padding:8px;">
+                    <input id="delPhone" placeholder="Simu (mf. 0712345678)" style="padding:8px;">
+                    <input id="delWeight" type="number" step="0.1" placeholder="Uzito (kg)" style="padding:8px;">
+                    <input id="delPickup" placeholder="Kutoka (Pickup Address)" style="padding:8px;">
+                    <input id="delDropoff" placeholder="Kwenda (Dropoff Address)" style="padding:8px;">
+                </div>
+                <button class="btn-green" onclick="createDelivery()">Hifadhi Mzigo</button>
+                <span id="delMsg" style="margin-left:10px; font-weight:bold;"></span>
+            </div>
+            <div class="card">
+                <h3>Oda za Wateja, Kugawa Gari & Kufuta Safari</h3>
+                <table>
+                    <thead><tr><th>Tracking Code</th><th>Mteja</th><th>Gari</th><th>Hali</th><th>ETA</th><th>Gawa Gari / Futa</th></tr></thead>
+                    <tbody id="deliveriesBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="users" class="section">
+            <div class="card">
+                <h3>Watumiaji wa Mfumo</h3>
+                <table>
+                    <thead><tr><th>ID</th><th>Username</th><th>Jina Kamili</th><th>Jukumu (Role)</th></tr></thead>
+                    <tbody id="usersBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="inquiries" class="section">
+            <div class="card">
+                <h3>Maswali & Maoni Kutoka kwa Wateja</h3>
+                <table>
+                    <thead><tr><th>ID</th><th>Mteja</th><th>Swali / Maoni</th><th>Muda</th></tr></thead>
+                    <tbody id="inquiriesBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const user = JSON.parse(localStorage.getItem('fleetUser') || 'null');
+    if (!user || user.role !== 'ADMIN') {
+        window.location.href = '/login.html';
+    }
+    document.getElementById('userInfo').innerText = (user ? user.fullName + ' (' + user.role + ')' : '');
+
+    function logout() {
+        localStorage.removeItem('fleetUser');
+        window.location.href = '/login.html';
+    }
+
+    let cachedVehicles = [];
+
+    function showTab(id, el) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
+        if (el) el.classList.add('active');
+        if (el) document.getElementById('pageTitle').innerText = el.innerText;
+        if (id === 'overview') loadSummary();
+        if (id === 'vehicles') loadVehicles();
+        if (id === 'deliveries') loadDeliveries();
+        if (id === 'users') loadUsers();
+        if (id === 'inquiries') loadInquiries();
+    }
+
+    async function loadSummary() {
+        try {
+            const res = await fetch('/api/dashboard/summary');
+            const d = await res.json();
+            document.getElementById('stTotalVehicles').innerText = d.totalVehicles;
+            document.getElementById('stOnTrip').innerText = d.onTripVehicles;
+            document.getElementById('stActiveDeliveries').innerText = d.activeDeliveries + ' / ' + d.totalDeliveries;
+            document.getElementById('stTotalUsers').innerText = d.totalUsers;
+        } catch (err) {
+            console.error('Summary error:', err);
+        }
+    }
+
+    async function loadVehicles() {
+        try {
+            const res = await fetch('/api/dashboard/vehicles');
+            cachedVehicles = await res.json();
+            document.getElementById('vehiclesBody').innerHTML = cachedVehicles.map(v => `
+                <tr>
+                    <td>${v.id}</td>
+                    <td><b>${v.plateNumber}</b></td>
+                    <td>${v.model || '-'}</td>
+                    <td>${v.capacityKg || '-'}</td>
+                    <td><span class="badge">${v.status}</span></td>
+                    <td>
+                        <select onchange="changeVehicleStatus(${v.id}, this.value)">
+                            <option value="">-- Badili --</option>
+                            <option value="AVAILABLE">AVAILABLE</option>
+                            <option value="ON_TRIP">ON_TRIP</option>
+                            <option value="MAINTENANCE">MAINTENANCE</option>
+                        </select>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (err) {
+            document.getElementById('vehiclesBody').innerHTML = '<tr><td colspan="6" style="color:#dc2626;">Hitilafu: ' + err.message + '</td></tr>';
+        }
+    }
+
+    async function addVehicle() {
+        const plateNumber = document.getElementById('newPlate').value.trim();
+        const model = document.getElementById('newModel').value.trim() || 'Standard Truck';
+        const capacityKg = document.getElementById('newCapacity').value.trim() || '1000';
+        const msg = document.getElementById('vehMsg');
+        if (!plateNumber) return;
+        const res = await fetch('/api/dashboard/vehicles', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ plateNumber, model, capacityKg })
+        });
+        if (res.ok) {
+            document.getElementById('newPlate').value = '';
+            document.getElementById('newModel').value = '';
+            document.getElementById('newCapacity').value = '';
+            msg.style.color = '#16a34a';
+            msg.innerText = 'Gari limeongezwa!';
+            loadVehicles();
+            loadSummary();
+        } else {
+            const err = await res.json();
+            msg.style.color = '#dc2626';
+            msg.innerText = err.error || 'Imeshindikana.';
+        }
+    }
+
+    async function changeVehicleStatus(id, status) {
+        if (!status) return;
+        await fetch('/api/dashboard/vehicles/' + id + '/status', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status })
+        });
+        loadVehicles();
+        loadSummary();
+    }
+
+        async function createDelivery() {
+        const msg = document.getElementById('delMsg');
+        const customerName = document.getElementById('delCustomer').value.trim();
+        const customerPhone = document.getElementById('delPhone').value.trim();
+        const weightKg = parseFloat(document.getElementById('delWeight').value || '0');
+        const pickupAddress = document.getElementById('delPickup').value.trim();
+        const dropoffAddress = document.getElementById('delDropoff').value.trim();
+
+        if (!customerName || !customerPhone || weightKg <= 0 || !pickupAddress || !dropoffAddress) {
+            msg.style.color = '#dc2626';
+            msg.innerText = 'Tafadhali jaza taarifa zote kwa usahihi.';
+            return;
+        }
+
+        const payload = {
+            customerName,
+            customerPhone,
+            weightKg,
+            pickupAddress,
+            pickupLat: -6.7924,
+            pickupLng: 39.2083,
+            dropoffAddress,
+            dropoffLat: -6.7724,
+            dropoffLng: 39.2483
+        };
+
+        try {
+            const res = await fetch('/api/deliveries', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) {
+                const created = await res.json();
+                msg.style.color = '#16a34a';
+                msg.innerText = 'Imesajiliwa: ' + created.trackingCode;
+                document.getElementById('delCustomer').value = '';
+                document.getElementById('delPhone').value = '';
+                document.getElementById('delWeight').value = '';
+                document.getElementById('delPickup').value = '';
+                document.getElementById('delDropoff').value = '';
+                loadDeliveries();
+                loadSummary();
+            } else {
+                msg.style.color = '#dc2626';
+                msg.innerText = 'Imeshindikana kuhifadhi (status ' + res.status + ').';
+            }
+        } catch (err) {
+            msg.style.color = '#dc2626';
+            msg.innerText = 'Hitilafu: ' + err.message;
+        }
+    }
+
+        let delChartInstance = null;
+    let vehChartInstance = null;
+
+    async function loadAnalyticsCharts() {
+        try {
+            const [delRes, vehRes] = await Promise.all([
+                fetch('/api/dashboard/deliveries'),
+                fetch('/api/dashboard/vehicles')
+            ]);
+            const deliveries = await delRes.json();
+            const vehicles = await vehRes.json();
+
+            const delCounts = { PENDING: 0, ASSIGNED: 0, IN_TRANSIT: 0, DELIVERED: 0, FAILED: 0 };
+            deliveries.forEach(d => {
+                const s = (d.status || 'PENDING').toUpperCase();
+                delCounts[s] = (delCounts[s] || 0) + 1;
+            });
+
+            const vehCounts = {};
+            vehicles.forEach(v => {
+                const s = (v.status || 'AVAILABLE').toUpperCase();
+                vehCounts[s] = (vehCounts[s] || 0) + 1;
+            });
+
+            const delCtx = document.getElementById('deliveriesChart');
+            if (delCtx) {
+                if (delChartInstance) delChartInstance.destroy();
+                delChartInstance = new Chart(delCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: Object.keys(delCounts),
+                        datasets: [{
+                            label: 'Idadi ya Mizigo',
+                            data: Object.values(delCounts),
+                            backgroundColor: ['#f59e0b', '#3b82f6', '#8b5cf6', '#16a34a', '#dc2626']
+                        }]
+                    },
+                    options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+                });
+            }
+
+            const vehCtx = document.getElementById('vehiclesChart');
+            if (vehCtx) {
+                if (vehChartInstance) vehChartInstance.destroy();
+                vehChartInstance = new Chart(vehCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(vehCounts),
+                        datasets: [{
+                            data: Object.values(vehCounts),
+                            backgroundColor: ['#16a34a', '#2563eb', '#f59e0b', '#64748b']
+                        }]
+                    },
+                    options: { responsive: true }
+                });
+            }
+        } catch (err) {
+            console.error('Chart error:', err);
+        }
+    }
+    loadAnalyticsCharts();
+    async function loadDeliveries() {
+        try {
+            await loadVehicles();
+            const res = await fetch('/api/dashboard/deliveries');
+            const list = await res.json();
+            const sorted = [...cachedVehicles].sort((a, b) => (a.status === 'AVAILABLE' ? -1 : 1));
+            const options = sorted.map(v => `<option value="${v.plateNumber}">${v.plateNumber} (${v.status})</option>`).join('');
+            document.getElementById('deliveriesBody').innerHTML = list.map(d => `
+                <tr>
+                    <td><b>${d.trackingCode}</b></td>
+                    <td>${d.customerName}</td>
+                    <td>${d.vehicle}</td>
+                    <td><span class="badge">${d.status}</span></td>
+                    <td>${d.etaMinutes} min</td>
+                    <td>
+                        <select id="sel-${d.trackingCode}">${options}</select>
+                        <button class="btn-green" onclick="assignVehicle('${d.trackingCode}')">Gawa</button>
+                        <button class="btn-red" onclick="deleteDelivery('${d.trackingCode}')">Futa</button>
+                    </td>
+                </tr>
+            `).join('');
+        } catch (err) {
+            document.getElementById('deliveriesBody').innerHTML = '<tr><td colspan="6" style="color:#dc2626;">Hitilafu: ' + err.message + '</td></tr>';
+        }
+    }
+
+    async function assignVehicle(code) {
+        const plate = document.getElementById('sel-' + code).value;
+        const res = await fetch('/api/dashboard/deliveries/' + encodeURIComponent(code) + '/assign', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ plateNumber: plate })
+        });
+        if (res.ok) {
+            loadDeliveries();
+            loadSummary();
+        }
+    }
+
+    async function deleteDelivery(code) {
+        if (!confirm('Una uhakika unataka kufuta safari ' + code + '?')) return;
+        const res = await fetch('/api/dashboard/deliveries/' + encodeURIComponent(code), {
+            method: 'DELETE'
+        });
+        if (res.ok) {
+            loadDeliveries();
+            loadSummary();
+        }
+    }
+
+    async function loadUsers() {
+        const tbody = document.getElementById('usersBody');
+        tbody.innerHTML = '<tr><td colspan="4">Inapakia watumiaji...</td></tr>';
+        try {
+            const res = await fetch('/api/dashboard/users');
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const list = await res.json();
+            tbody.innerHTML = list.map(u =>
+                `<tr><td>${u.id}</td><td>${u.username}</td><td>${u.fullName}</td><td><span class="badge">${u.role}</span></td></tr>`
+            ).join('');
+        } catch (err) {
+            tbody.innerHTML = '<tr><td colspan="4" style="color:#dc2626;">Hitilafu: ' + err.message + '</td></tr>';
+        }
+    }
+
+    async function loadInquiries() {
+        const tbody = document.getElementById('inquiriesBody');
+        tbody.innerHTML = '<tr><td colspan="4">Inapakia maswali na maoni...</td></tr>';
+        try {
+            const res = await fetch('/api/inquiries');
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const list = await res.json();
+            if (!list || list.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4">Hakuna maswali wala maoni bado.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = list.map(q =>
+                `<tr><td>${q.id}</td><td><b>${q.customerName || '-'}</b></td><td>${q.question || '-'}</td><td>${q.createdAt || '-'}</td></tr>`
+            ).join('');
+        } catch (err) {
+            tbody.innerHTML = '<tr><td colspan="4" style="color:#dc2626;">Hitilafu: ' + err.message + '</td></tr>';
+        }
+    }
+
+    loadSummary();
+</script>
+<!-- Fomu ya Kusajili Dereva Mpya (Admin Pekee) -->
+<div id="registerDriver" class="section">
+<div id="registerDriverCard" style="background:#fff;border-radius:10px;padding:18px;margin:18px 0;box-shadow:0 2px 8px rgba(0,0,0,0.08);border-top:4px solid #6F4E37;">
+    <h3 style="margin:0 0 6px 0;color:#1B365D;">Sajili Dereva Mpya</h3>
+    <p style="margin:0 0 14px 0;font-size:0.88rem;color:#475569;">Admin pekee anaweza kumsajili dereva na kumpa password ya kuingia kwenye portal ya dereva.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+        <div>
+            <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px;color:#1B365D;">Jina Kamili</label>
+            <input id="drvFullName" type="text" placeholder="Mfano: Juma Bakari" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" />
+        </div>
+        <div>
+            <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px;color:#1B365D;">Username</label>
+            <input id="drvUsername" type="text" placeholder="Mfano: juma.driver" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" />
+        </div>
+        <div>
+            <label style="display:block;font-size:0.85rem;font-weight:600;margin-bottom:4px;color:#1B365D;">Password</label>
+            <input id="drvPassword" type="password" placeholder="Mfano: Fleet@2026" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;box-sizing:border-box;" />
+        </div>
+    </div>
+    <div style="margin-top:14px;display:flex;gap:10px;align-items:center;">
+        <button onclick="registerNewDriver()" style="background:#1B365D;color:#fff;border:none;padding:9px 18px;border-radius:7px;cursor:pointer;font-weight:600;">Sajili Dereva</button>
+        <button onclick="document.getElementById('drvPassword').value='Fleet@2026';document.getElementById('drvPassword').type='text';" style="background:#6F4E37;color:#fff;border:none;padding:9px 14px;border-radius:7px;cursor:pointer;font-size:0.85rem;">Weka Password ya Muda</button>
+    </div>
+    <div id="drvRegisterMsg" style="margin-top:12px;"></div>
+</div>
+</div>
+<script>
+async function registerNewDriver() {
+    const msg = document.getElementById('drvRegisterMsg');
+    const payload = {
+        fullName: document.getElementById('drvFullName').value.trim(),
+        username: document.getElementById('drvUsername').value.trim(),
+        password: document.getElementById('drvPassword').value.trim()
+    };
+    if (!payload.fullName || !payload.username || !payload.password) {
+        msg.innerHTML = '<div style="padding:10px;background:#fee2e2;color:#991b1b;border-radius:6px;">Tafadhali jaza Jina Kamili, Username na Password.</div>';
+        return;
+    }
+    try {
+        const res = await fetch('/api/dashboard/drivers', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            msg.innerHTML = '<div style="padding:10px;background:#fee2e2;color:#991b1b;border-radius:6px;">' + (data.error || 'Imeshindwa kusajili dereva.') + '</div>';
+            return;
+        }
+        msg.innerHTML = '<div style="padding:10px;background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:6px;">Dereva <strong>' + payload.fullName + '</strong> (<code>' + payload.username + '</code>) amesajiliwa kikamilifu!</div>';
+        document.getElementById('drvFullName').value = '';
+        document.getElementById('drvUsername').value = '';
+        document.getElementById('drvPassword').value = '';
+        if (typeof loadUsers === 'function') loadUsers();
+        if (typeof loadSummary === 'function') loadSummary();
+    } catch (e) {
+        msg.innerHTML = '<div style="padding:10px;background:#fee2e2;color:#991b1b;border-radius:6px;">Hitilafu: ' + e.message + '</div>';
+    }
+}
+</script>
+</body>
+</html>

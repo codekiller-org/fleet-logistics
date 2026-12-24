@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Portal — Fleet Logistics</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f8fafc; color: #0f172a; display: flex; min-height: 100vh; }
+        .sidebar { width: 240px; background: #1e3a8a; color: #e0e7ff; display: flex; flex-direction: column; flex-shrink: 0; }
+        .sidebar-brand { padding: 20px; font-size: 1.15rem; font-weight: bold; color: #fff; border-bottom: 1px solid #1e40af; }
+        .sidebar nav { flex: 1; padding: 12px 0; }
+        .sidebar nav a { display: block; padding: 12px 20px; color: #dbeafe; text-decoration: none; cursor: pointer; transition: background 0.2s; }
+        .sidebar nav a:hover, .sidebar nav a.active { background: #1d4ed8; color: #fff; border-left: 4px solid #93c5fd; padding-left: 16px; }
+        .sidebar-footer { padding: 16px 20px; border-top: 1px solid #1e40af; }
+        .btn-logout { width: 100%; padding: 9px; background: #dc2626; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        header { background: #fff; padding: 14px 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: center; }
+        .content { padding: 24px; max-width: 950px; width: 100%; }
+        .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 16px; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .btn-primary { display: inline-block; padding: 9px 16px; background: #2563eb; color: #fff; border-radius: 6px; text-decoration: none; }
+    </style>
+  <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+<aside class="sidebar">
+    <div class="sidebar-brand">Fleet Logistics<br><small style="color:#bfdbfe;font-weight:normal;">PORTAL YA MTEJA</small></div>
+    <nav>
+        <a class="active" onclick="showTab('home', this)">Nyumbani</a>
+        <a onclick="showTab('new-order', this)">Weka Oda Mpya</a>
+        <a onclick="showTab('myOrders', this)">Oda Zangu</a>
+        <a onclick="showTab('track', this)">Fuatilia Mzigo</a>
+        <a onclick="showTab('ask', this)">Uliza Swali</a>
+        <a onclick="showTab('feedback', this)">Toa Maoni</a>
+        <a href="/">Ramani & Gemini AI</a>
+    </nav>
+    <div class="sidebar-footer">
+        <div id="userInfo" style="font-size:0.85rem;margin-bottom:10px;color:#bfdbfe;"></div>
+        <button class="btn-logout" onclick="logout()">Toka</button>
+    </div>
+</aside>
+
+<div class="main">
+    <header>
+        <strong id="pageTitle">Karibu Kwenye Customer Portal</strong>
+        <a class="btn-primary" href="/">Ramani & Gemini AI</a>
+    </header>
+    <div class="content">
+        <div id="home" class="section active">
+            <div class="card">
+                <h3>Fuatilia Mzigo Wako</h3>
+                <p>Tumia menyu ya pembeni kuweka oda mpya, kufuatilia ETA, au kuuliza Gemini AI kuhusu mzigo wako.</p>
+            </div>
+        </div>
+        <div id="new-order" class="section">
+    <div class="card">
+        <h3>Weka Oda Mpya</h3>
+        <p style="font-size:0.9rem;color:#475569;margin-top:0;">Jaza taarifa za mzigo wako. Baada ya kuhifadhi, utapata <strong>Tracking Code</strong> yako papo hapo.</p>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px;">
+            <div>
+                <label>Jina la Mteja</label>
+                <input id="custName" type="text" placeholder="Mfano: Eliza Juma" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;" />
+            </div>
+            <div>
+                <label>Namba ya Simu</label>
+                <input id="custPhone" type="text" placeholder="Mfano: 0712345678" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;" />
+            </div>
+            <div>
+                <label>Uzito wa Mzigo (kg)</label>
+                <input id="custWeight" type="number" step="0.1" placeholder="Mfano: 150" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;" />
+            </div>
+            <div>
+                <label>Mahali pa Kuchukua (Pickup)</label>
+                <input id="custPickup" type="text" placeholder="Mfano: Kariakoo" value="Dar es Salaam" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;" />
+            </div>
+            <div style="grid-column:1 / -1;">
+                <label>Mahali pa Kupeleka (Dropoff)</label>
+                <input id="custDropoff" type="text" placeholder="Mfano: Mikocheni" value="Mikocheni" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;" />
+            </div>
+        </div>
+        <div style="margin-top:14px;display:flex;gap:10px;align-items:center;">
+            <button onclick="submitCustomerOrder()" style="background:#1B365D;color:#fff;border:none;padding:10px 18px;border-radius:8px;cursor:pointer;font-weight:600;">Hifadhi Oda</button>
+        </div>
+        <div id="orderResultBox" style="margin-top:14px;"></div>
+    </div>
+</div>
+                        <div id="feedback" class="section">
+            <div class="card">
+                <h3>Toa Maoni Yako (Kwa Admin Pekee)</h3>
+                <p style="font-size:0.88rem;color:#475569;margin-top:0;">Maoni yako yanatumwa moja kwa moja kwa Admin. Dereva hataweza kuyaona.</p>
+                <label>Tathmini (Rating)</label>
+                <select id="fbRating" style="width:100%;padding:9px;margin:6px 0 12px;border:1px solid #cbd5e1;border-radius:6px;">
+                    <option value="5/5 - Bora Sana">5/5 - Bora Sana</option>
+                    <option value="4/5 - Nzuri">4/5 - Nzuri</option>
+                    <option value="3/5 - Wastani">3/5 - Wastani</option>
+                    <option value="2/5 - Chini ya Kiwango">2/5 - Chini ya Kiwango</option>
+                    <option value="1/5 - Mbaya">1/5 - Mbaya</option>
+                </select>
+                <label>Maoni yako</label>
+                <textarea id="fbText" rows="3" placeholder="Andika maoni yako kuhusu huduma..." style="width:100%;padding:9px;margin:6px 0 12px;border:1px solid #cbd5e1;border-radius:6px;"></textarea>
+                <button class="btn-primary" onclick="sendFeedback()">Tuma Maoni</button>
+                <div class="result" id="fbResult" style="margin-top:10px;display:none;"></div>
+            </div>
+        </div>
+        <div id="ask" class="section">
+            <div class="card">
+                <h3>Uliza Swali kwa Admin</h3>
+                <label>Swali lako</label>
+                <input type="text" id="inqText" placeholder="Mfano: Mzigo wangu utafika saa ngapi?">
+                <button class="btn-primary" onclick="sendInquiry()">Tuma Swali</button>
+                <div class="result" id="inqResult"></div>
+            </div>
+        </div>
+                <div id="myOrders" class="section">
+            <div class="card">
+                <h3>Oda Zangu & Uthibitisho wa Kupokea</h3>
+                <p style="font-size:0.88rem;color:#475569;margin-top:0;">Thibitisha kama mzigo wako umefika au bado hujapokea.</p>
+                <table style="width:100%;border-collapse:collapse;font-size:0.9rem;">
+                    <thead>
+                        <tr style="background:#f8fafc;">
+                            <th style="text-align:left;padding:8px;border-bottom:1px solid #e2e8f0;">Tracking Code</th>
+                            <th style="text-align:left;padding:8px;border-bottom:1px solid #e2e8f0;">Gari</th>
+                            <th style="text-align:left;padding:8px;border-bottom:1px solid #e2e8f0;">Hali</th>
+                            <th style="text-align:left;padding:8px;border-bottom:1px solid #e2e8f0;">Thibitisha</th>
+                        </tr>
+                    </thead>
+                    <tbody id="myOrdersBody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div id="track" class="section">
+            <div class="card">
+                <h3>Fuatilia Mzigo</h3>
+                <p>Weka <em>Tracking Code</em> yako (mfano: TRK-2026-001) kuona hali halisi, ETA, na historia ya safari.</p>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin:12px 0;">
+                    <input id="trackCodeInput" placeholder="Weka Tracking Code..." style="padding:8px 12px; flex:1; min-width:220px; border:1px solid #cbd5e1; border-radius:6px;">
+                    <button class="btn-primary" onclick="trackShipment()">Tafuta Mzigo</button>
+                </div>
+                <div id="trackResult" style="margin-top:12px;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const user = JSON.parse(localStorage.getItem('fleetUser') || 'null');
+    if (!user) window.location.href = '/login.html';
+    document.getElementById('userInfo').innerText = user.fullName + ' (' + user.role + ')';
+    function logout() { localStorage.removeItem('fleetUser'); window.location.href = '/login.html'; }
+    function showTab(id, el) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('pageTitle').innerText = el.innerText;
+    }
+        async function trackShipment() {
+        const code = document.getElementById('trackCodeInput').value.trim();
+        const box = document.getElementById('trackResult');
+        if (!code) {
+            box.innerHTML = '<p style="color:#dc2626;">Tafadhali weka Tracking Code.</p>';
+            return;
+        }
+        box.innerHTML = '<p style="color:#2563eb;">Inatafuta...</p>';
+        try {
+            const res = await fetch('/api/deliveries/track/' + encodeURIComponent(code));
+            if (!res.ok) {
+                box.innerHTML = '<p style="color:#dc2626;">Mzigo wenye code <b>' + code + '</b> haukupatikana.</p>';
+                return;
+            }
+            const d = await res.json();
+            const vehicleText = d.vehicle ? d.vehicle.plateNumber : 'Haijagawiwa';
+
+            const logsRes = await fetch('/api/deliveries/' + d.deliveryId + '/logs');
+            const logs = logsRes.ok ? await logsRes.json() : [];
+            const logsHtml = logs.length
+                ? '<ul style="margin:8px 0 0 18px; padding:0;">' + logs.map(l =>
+                    `<li style="margin-bottom:4px;"><b>${l.status}</b>: ${l.notes || ''}</li>`
+                  ).join('') + '</ul>'
+                : '<p style="color:#64748b;">Hakuna historia bado.</p>';
+
+            box.innerHTML = `
+                <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:14px;">
+                    <p style="margin:4px 0;"><b>Tracking Code:</b> ${d.trackingCode}</p>
+                    <p style="margin:4px 0;"><b>Hali (Status):</b> <span class="badge">${d.status}</span></p>
+                    <p style="margin:4px 0;"><b>Gari:</b> ${vehicleText}</p>
+                    <p style="margin:4px 0;"><b>Kutoka:</b> ${d.pickupAddress} &rarr; <b>Kwenda:</b> ${d.dropoffAddress}</p>
+                    <p style="margin:4px 0;"><b>ETA:</b> ${d.aiEtaMinutes} min | <b>Delay Risk:</b> ${d.aiDelayRisk}%</p>
+                    <hr style="margin:10px 0; border:none; border-top:1px solid #e2e8f0;">
+                    <b>Historia ya Safari:</b>
+                    ${logsHtml}
+                </div>
+            `;
+        } catch (err) {
+            box.innerHTML = '<p style="color:#dc2626;">Hitilafu: ' + err.message + '</p>';
+        }
+    }
+
+    async function sendInquiry() {
+        const question = document.getElementById('inqText').value.trim();
+        const box = document.getElementById('inqResult');
+        if (!question) return;
+        const res = await fetch('/api/inquiries', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ customerName: user.fullName, question })
+        });
+        const d = await res.json();
+        box.style.display = 'block';
+        if (!res.ok) { box.innerText = d.error || 'Imeshindikana.'; return; }
+        document.getElementById('inqText').value = '';
+        box.innerHTML = '<strong>Swali lako limetumwa kwa Admin!</strong>';
+    }
+    async function loadAvailableVehicles() {
+        const res = await fetch('/api/dashboard/vehicles');
+        const all = await res.json();
+        const avail = all.filter(v => v.status === 'AVAILABLE');
+        const sel = document.getElementById('selectedVehicle');
+        const list = document.getElementById('availableVehiclesList');
+        if (sel) {
+            if (avail.length === 0) {
+                sel.innerHTML = '<option value="">-- Hakuna gari lililo AVAILABLE sasa hivi --</option>';
+            } else {
+                sel.innerHTML = avail.map(v => `<option value="${v.plateNumber}">${v.plateNumber} — ${v.model || 'Truck'} (${v.capacityKg || 1000} kg)</option>`).join('');
+            }
+        }
+        if (list) {
+            if (avail.length === 0) {
+                list.innerHTML = '<tr><td colspan="4" style="padding:8px;color:#64748b;">Hakuna gari lililo AVAILABLE kwa sasa.</td></tr>';
+            } else {
+                list.innerHTML = avail.map(v => `
+                    <tr>
+                        <td style="padding:8px;border-bottom:1px solid #e2e8f0;"><b>${v.plateNumber}</b></td>
+                        <td style="padding:8px;border-bottom:1px solid #e2e8f0;">${v.model || '-'}</td>
+                        <td style="padding:8px;border-bottom:1px solid #e2e8f0;">${v.capacityKg || '-'}</td>
+                        <td style="padding:8px;border-bottom:1px solid #e2e8f0;"><span style="background:#dcfce7;color:#166534;padding:3px 8px;border-radius:12px;font-size:0.78rem;font-weight:bold;">AVAILABLE</span></td>
+                    </tr>
+                `).join('');
+            }
+        }
+    }
+    loadAvailableVehicles();
+    async function loadMyOrders() {
+        const res = await fetch('/api/dashboard/deliveries');
+        const all = await res.json();
+        const mine = all.filter(d => (d.customerName || '').toLowerCase() === (user.fullName || '').toLowerCase());
+        const tbody = document.getElementById('myOrdersBody');
+        if (!tbody) return;
+        if (mine.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" style="padding:10px;color:#64748b;">Bado huna oda zilizosajiliwa kwa jina lako.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = mine.map(d => `
+            <tr>
+                <td style="padding:8px;border-bottom:1px solid #e2e8f0;"><b>${d.trackingCode}</b></td>
+                <td style="padding:8px;border-bottom:1px solid #e2e8f0;">${d.vehicle}</td>
+                <td style="padding:8px;border-bottom:1px solid #e2e8f0;"><span style="background:#e2e8f0;padding:3px 8px;border-radius:12px;font-size:0.78rem;font-weight:bold;">${d.status}</span></td>
+                <td style="padding:8px;border-bottom:1px solid #e2e8f0;">
+                    <button style="padding:5px 9px;background:#16a34a;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.8rem;margin-right:4px;" onclick="confirmDelivery('${d.trackingCode}','DELIVERED')">Nimepata Mzigo</button>
+                    <button style="padding:5px 9px;background:#dc2626;color:#fff;border:none;border-radius:5px;cursor:pointer;font-size:0.8rem;" onclick="confirmDelivery('${d.trackingCode}','FAILED')">Sijapata Mzigo</button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function confirmDelivery(code, status) {
+        const res = await fetch('/api/dashboard/deliveries/' + encodeURIComponent(code) + '/status', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status })
+        });
+        if (res.ok) {
+            alert(status === 'DELIVERED' ? 'Asante! Umethibitisha kupokea mzigo ' + code : 'Taarifa imetumwa kuwa hujapata mzigo ' + code);
+            loadMyOrders();
+        }
+    }
+    async function sendFeedback() {
+        const rating = document.getElementById('fbRating').value;
+        const text = document.getElementById('fbText').value.trim();
+        const box = document.getElementById('fbResult');
+        if (!text) return;
+        const question = '[MAONI - ' + rating + '] ' + text;
+        const res = await fetch('/api/inquiries', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ customerName: user.fullName, question })
+        });
+        const d = await res.json();
+        box.style.display = 'block';
+        if (!res.ok) { box.innerText = d.error || 'Imeshindikana kutuma maoni.'; return; }
+        document.getElementById('fbText').value = '';
+        box.innerHTML = '<strong>Asante! Maoni yako yametumwa kwa Admin pekee.</strong>';
+    }
+</script>
+<script>
+async function submitCustomerOrder() {
+    const box = document.getElementById('orderResultBox');
+    const payload = {
+        customerName: document.getElementById('custName').value.trim(),
+        customerPhone: document.getElementById('custPhone').value.trim(),
+        weightKg: parseFloat(document.getElementById('custWeight').value) || 0,
+        pickupAddress: document.getElementById('custPickup').value.trim(),
+        dropoffAddress: document.getElementById('custDropoff').value.trim(),
+        pickupLat: -6.7924,
+        pickupLng: 39.2083,
+        dropoffLat: -6.7700,
+        dropoffLng: 39.2640
+    };
+    if (!payload.customerName || payload.weightKg <= 0) {
+        box.innerHTML = '<div style="padding:10px;background:#fee2e2;color:#991b1b;border-radius:8px;">Tafadhali jaza Jina la Mteja na Uzito (kg) sahihi.</div>';
+        return;
+    }
+    try {
+        const res = await fetch('/api/deliveries', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const code = data.trackingCode || 'Haijapatikana';
+        box.innerHTML = '<div style="padding:12px;background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:8px;">' +
+            '<strong>Oda imehifadhiwa kikamilifu!</strong><br>' +
+            'Tracking Code yako ni: <strong id="newTrkCode" style="font-size:1.1rem;color:#1B365D;">' + code + '</strong> ' +
+            '<button onclick="navigator.clipboard.writeText(\'' + code + '\'); this.textContent=\'Imenakiliwa!\'" style="margin-left:8px;padding:3px 10px;background:#6F4E37;color:#fff;border:none;border-radius:5px;cursor:pointer;">Copy</button>' +
+            '</div>';
+    } catch (e) {
+        box.innerHTML = '<div style="padding:10px;background:#fee2e2;color:#991b1b;border-radius:8px;">Hitilafu wakati wa kuhifadhi oda: ' + e.message + '</div>';
+    }
+}
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const nameInput = document.getElementById('custName');
+    if (nameInput && typeof user !== 'undefined' && user && user.fullName) {
+        nameInput.value = user.fullName;
+    }
+    if (typeof loadMyOrders === 'function') {
+        loadMyOrders();
+    }
+});
+</script>
+<script>
+async function loadLiveDriverLocationsForCustomer() {
+    let box = document.getElementById('liveDriverBox');
+    if (!box) {
+        box = document.createElement('div');
+        box.id = 'liveDriverBox';
+        box.style.cssText = 'background:#fff;border-radius:10px;padding:16px;margin:16px 0;box-shadow:0 2px 8px rgba(0,0,0,0.08);border-top:4px solid #1B365D;';
+        const target = document.querySelector('.content') || document.body;
+        target.insertBefore(box, target.firstChild);
+    }
+    try {
+        const res = await fetch('/api/dashboard/vehicles');
+        const vehicles = await res.json();
+        if (!Array.isArray(vehicles) || vehicles.length === 0) {
+            box.innerHTML = '<h3 style="margin:0 0 6px;color:#1B365D;">Mahali Walipo Madereva (Live GPS)</h3><p style="margin:0;color:#64748b;">Hakuna gari lililosajiliwa kwa sasa.</p>';
+            return;
+        }
+        let rows = vehicles.map(v => {
+            const lat = v.latitude ? Number(v.latitude).toFixed(4) : '-';
+            const lng = v.longitude ? Number(v.longitude).toFixed(4) : '-';
+            const plate = v.plateNumber || v.name || ('Gari #' + v.id);
+            const status = v.status || 'AVAILABLE';
+            return `<li style="margin:4px 0;font-size:0.9rem;"><strong>${plate}</strong> (${status}) — GPS: <code>${lat}, ${lng}</code></li>`;
+        }).join('');
+        box.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+                <h3 style="margin:0;color:#1B365D;">Mahali Walipo Madereva (Live GPS)</h3>
+                <a href="/" style="background:#1B365D;color:#fff;padding:6px 12px;border-radius:6px;text-decoration:none;font-size:0.85rem;font-weight:600;">Angalia Kwenye Ramani</a>
+            </div>
+            <ul style="margin:10px 0 0;padding-left:18px;color:#334155;">${rows}</ul>
+        `;
+    } catch (e) {}
+}
+document.addEventListener('DOMContentLoaded', loadLiveDriverLocationsForCustomer);
+setInterval(loadLiveDriverLocationsForCustomer, 10000);
+</script>
+</body>
+</html>

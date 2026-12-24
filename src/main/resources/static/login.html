@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ingia — Fleet Logistics</title>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .card { background: #1e293b; padding: 2rem; border-radius: 12px; width: 100%; max-width: 380px; box-shadow: 0 10px 25px rgba(0,0,0,0.4); }
+        h2 { margin-top: 0; text-align: center; color: #38bdf8; }
+        input { width: 100%; padding: 10px; margin: 8px 0 16px; border: 1px solid #334155; border-radius: 6px; background: #0f172a; color: #fff; box-sizing: border-box; }
+        button { width: 100%; padding: 11px; background: #2563eb; color: #fff; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        button:hover { background: #1d4ed8; }
+        .toggle { text-align: center; margin-top: 14px; font-size: 0.9rem; color: #94a3b8; cursor: pointer; }
+        .toggle span { color: #38bdf8; text-decoration: underline; }
+        .msg { text-align: center; margin-top: 10px; font-size: 0.9rem; color: #f87171; }
+    </style>
+  <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+<div class="card">
+    <h2 id="formTitle">Ingia Kwenye Mfumo</h2>
+    <div id="fullNameGroup" style="display:none;">
+        <label>Jina Kamili</label>
+        <input type="text" id="fullName" placeholder="Mfano: Juma Bakari">
+    </div>
+    <label>Username</label>
+    <input type="text" id="username" placeholder="Ingiza username">
+    <label>Password</label>
+    <input type="password" id="password" placeholder="Ingiza password">
+    <button id="submitBtn" onclick="handleSubmit()">Ingia</button>
+    <div class="msg" id="msg"></div>
+    <div class="toggle" onclick="toggleMode()" id="toggleText">Huna akaunti? <span>Jisajili kama Mteja</span></div>
+</div>
+
+<script>
+    let isRegister = false;
+    function toggleMode() {
+        isRegister = !isRegister;
+        document.getElementById('formTitle').innerText = isRegister ? 'Jisajili (Mteja)' : 'Ingia Kwenye Mfumo';
+        document.getElementById('fullNameGroup').style.display = isRegister ? 'block' : 'none';
+        document.getElementById('submitBtn').innerText = isRegister ? 'Jisajili' : 'Ingia';
+        document.getElementById('toggleText').innerHTML = isRegister
+            ? 'Tayari una akaunti? <span>Ingia</span>'
+            : 'Huna akaunti? <span>Jisajili kama Mteja</span>';
+        document.getElementById('msg').innerText = '';
+    }
+
+    async function handleSubmit() {
+        const username = document.getElementById('username').value.trim();
+        const password = document.getElementById('password').value.trim();
+        const fullName = document.getElementById('fullName').value.trim();
+        const msg = document.getElementById('msg');
+
+        const url = isRegister ? '/api/auth/register' : '/api/auth/login';
+        const body = isRegister ? { username, password, fullName } : { username, password };
+
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            msg.style.color = '#f87171';
+            msg.innerText = data.error || 'Imeshindikana.';
+            return;
+        }
+
+        localStorage.setItem('fleetUser', JSON.stringify(data));
+        if (data.role === 'ADMIN') window.location.href = '/admin.html';
+        else if (data.role === 'DRIVER') window.location.href = '/driver.html';
+        else window.location.href = '/customer.html';
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+:root {
+  --fleet-blue: #1B365D;
+  --fleet-blue-light: #2563EB;
+  --fleet-brown: #6F4E37;
+  --fleet-brown-dark: #4E342E;
+  --fleet-red: #A61C1C;
+  --fleet-red-bright: #DC2626;
+  --fleet-bg: #F6F2ED;
+  --fleet-card: #FFFFFF;
+  --fleet-text: #1E293B;
+}
+
+body {
+  background-color: var(--fleet-bg) !important;
+  color: var(--fleet-text) !important;
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif !important;
+}
+
+/* Navbar / Header kuu */
+.navbar, header, nav, .topbar {
+  background: linear-gradient(135deg, var(--fleet-blue) 0%, var(--fleet-brown-dark) 100%) !important;
+  border-bottom: 4px solid var(--fleet-red) !important;
+  box-shadow: 0 4px 12px rgba(27, 54, 93, 0.25) !important;
+}
+
+.navbar .navbar-brand, .navbar a, .navbar span {
+  color: #FFFFFF !important;
+}
+
+/* Cards & Headers */
+.card {
+  border: 1px solid #DFD5CB !important;
+  border-top: 4px solid var(--fleet-brown) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 4px 14px rgba(27, 54, 93, 0.08) !important;
+  overflow: hidden;
+  background-color: var(--fleet-card) !important;
+}
+
+.card-header {
+  background: linear-gradient(135deg, var(--fleet-blue) 0%, var(--fleet-brown) 75%, var(--fleet-red) 100%) !important;
+  color: #FFFFFF !important;
+  font-weight: 700 !important;
+  border-bottom: 2px solid var(--fleet-red) !important;
+  padding: 12px 16px !important;
+}
+
+/* Buttons */
+.btn-primary, .btn-outline-primary {
+  background-color: var(--fleet-blue) !important;
+  border-color: var(--fleet-blue) !important;
+  color: #FFFFFF !important;
+}
+
+.btn-primary:hover, .btn-outline-primary:hover {
+  background-color: var(--fleet-brown) !important;
+  border-color: var(--fleet-brown) !important;
+}
+
+.btn-dark {
+  background: linear-gradient(135deg, var(--fleet-red), var(--fleet-brown-dark)) !important;
+  border: none !important;
+  color: #FFFFFF !important;
+  font-weight: 600 !important;
+}
+
+.btn-dark:hover {
+  background: linear-gradient(135deg, var(--fleet-blue), var(--fleet-red)) !important;
+}
+
+/* Tables */
+table thead th {
+  background-color: var(--fleet-blue) !important;
+  color: #FFFFFF !important;
+  border-bottom: 2px solid var(--fleet-red) !important;
+}
+
+/* === GEMINI AI ASSISTANT CHAT BOX === */
+.chat-box, #chatBox {
+  background: linear-gradient(180deg, #FAF7F4 0%, #F1EBE4 100%) !important;
+  border: 2px solid var(--fleet-brown) !important;
+  border-radius: 12px !important;
+  padding: 14px !important;
+  box-shadow: inset 0 2px 6px rgba(78, 52, 46, 0.08) !important;
+}
+
+/* Ujumbe wa Mtumiaji */
+.msg-user {
+  background: linear-gradient(135deg, var(--fleet-blue) 0%, var(--fleet-blue-light) 100%) !important;
+  color: #FFFFFF !important;
+  padding: 10px 14px !important;
+  border-radius: 14px 14px 2px 14px !important;
+  border-bottom: 2px solid var(--fleet-brown) !important;
+  box-shadow: 0 2px 6px rgba(27, 54, 93, 0.2) !important;
+}
+
+/* Ujumbe wa AI */
+.msg-ai {
+  background-color: #FFFFFF !important;
+  color: var(--fleet-text) !important;
+  padding: 10px 14px !important;
+  border-radius: 14px 14px 14px 2px !important;
+  border-left: 5px solid var(--fleet-red) !important;
+  border-top: 1px solid #E5DCD3 !important;
+  border-right: 1px solid #E5DCD3 !important;
+  border-bottom: 1px solid #E5DCD3 !important;
+  box-shadow: 0 2px 6px rgba(111, 78, 55, 0.1) !important;
+}
+
+/* Sehemu ya kuandikia swali la AI */
+#aiQuestion {
+  border: 2px solid var(--fleet-brown) !important;
+  border-radius: 8px !important;
+  background-color: #FFFFFF !important;
+}
+
+#aiQuestion:focus {
+  border-color: var(--fleet-blue) !important;
+  box-shadow: 0 0 0 0.2rem rgba(27, 54, 93, 0.2) !important;
+}

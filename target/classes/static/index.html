@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fleet Tracking & AI Logistics</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    body { background: #f4f6f9; }
+    #map { height: 420px; border-radius: 10px; }
+    .chat-box {
+      height: 310px;
+      overflow-y: auto;
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+      border: 1px solid #e2e8f0;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .msg-user, .msg-ai {
+      max-width: 85%;
+      padding: 10px 14px;
+      font-size: 0.92rem;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      animation: fadeInMsg 0.2s ease-out;
+    }
+    .msg-user {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+      color: #fff;
+      border-radius: 14px 14px 4px 14px;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+    .msg-ai {
+      align-self: flex-start;
+      background: #ffffff;
+      color: #1e293b;
+      border: 1px solid #e2e8f0;
+      border-radius: 14px 14px 14px 4px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    .msg-typing {
+      align-self: flex-start;
+      color: #64748b;
+      font-style: italic;
+      font-size: 0.85rem;
+      padding: 6px 10px;
+    }
+    @keyframes fadeInMsg {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .msg-ai { background: #e9ecef; color: #212529; padding: 8px 12px; border-radius: 10px; margin-bottom: 8px; white-space: pre-line; }
+  </style>
+  <link rel="stylesheet" href="/css/theme.css?v=2">
+</head>
+<body>
+<nav class="navbar navbar-dark bg-dark px-4 mb-3">
+  <span class="navbar-brand fw-bold">Real-Time Fleet Tracking & AI Logistics</span>
+      <a id="backToDashBtn" href="/login.html" class="btn btn-sm fw-bold ms-auto" style="background:#A61C1C;color:#fff;border:1px solid #fff;border-radius:8px;padding:6px 14px;text-decoration:none;">&#8592; Rudi Dashboard</a>
+  <span id="wsStatus" class="badge bg-secondary">WebSocket: Inasubiri...</span>
+</nav>
+
+<div class="container-fluid px-4">
+  <div class="row g-3">
+    <!-- Ramani na GPS Simulator -->
+    <div class="col-lg-7">
+      <div class="card shadow-sm mb-3">
+        <div class="card-header fw-bold">Ramani ya Moja kwa Moja (Live GPS)</div>
+        <div class="card-body">
+          <div id="map"></div>
+          <hr />
+          <div class="row g-2 align-items-end">
+            <div class="col-md-2">
+              <label class="form-label small">Vehicle ID</label>
+              <input id="gpsVehicleId" type="number" class="form-control form-control-sm" value="1" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small">Latitude</label>
+              <input id="gpsLat" type="number" step="0.000001" class="form-control form-control-sm" value="-6.7924" />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small">Longitude</label>
+              <input id="gpsLng" type="number" step="0.000001" class="form-control form-control-sm" value="39.2083" />
+            </div>
+            <div class="col-md-2">
+              <label class="form-label small">Speed (km/h)</label>
+              <input id="gpsSpeed" type="number" step="0.1" class="form-control form-control-sm" value="32" />
+            </div>
+            <div class="col-md-2">
+              <button class="btn btn-primary btn-sm w-100" onclick="sendGps()">Tuma GPS</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Jedwali la Mizigo -->
+      <div class="card shadow-sm">
+        <div class="card-header d-flex justify-content-between align-items-center fw-bold">
+          <span>Mizigo / Deliveries (AI ETA & Risk)</span>
+          <button class="btn btn-outline-secondary btn-sm" onclick="loadDeliveries()">Refresh</button>
+        </div>
+        <div class="card-body table-responsive">
+          <table class="table table-sm table-striped align-middle" id="deliveriesTable">
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Mteja</th>
+                <th>Uzito (kg)</th>
+                <th>Hali</th>
+                <th>Gari</th>
+                <th>ETA</th>
+                <th>Delay Risk</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- Unda Mzigo Mpya + Gemini AI Assistant -->
+    <div class="col-lg-5">
+      <div class="card shadow-sm">
+        <div class="card-header fw-bold">Gemini AI Logistics Assistant</div>
+        <div class="card-body">
+          <div id="chatBox" class="chat-box mb-2" style="height: 460px; overflow-y: auto;">
+            <div class="msg-ai">Habari! Niulize kuhusu hali ya magari, mizigo iliyo safarini, ETA, au ucheleweshaji.</div>
+          </div>
+          <div class="input-group input-group-sm">
+            <input id="aiQuestion" class="form-control" placeholder="Mfano: Gari lipi lina hatari ya kuchelewa?" onkeydown="if(event.key==='Enter') askAi()" />
+            <button class="btn btn-dark" onclick="askAi()">Uliza AI</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+<script>
+  const map = L.map('map').setView([-6.7924, 39.2083], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors'
+  }).addTo(map);
+
+  const markers = {};
+
+  function updateMarker(data) {
+    const lat = parseFloat(data.latitude);
+    const lng = parseFloat(data.longitude);
+    const label = `Gari #${data.vehicleId} (${data.plateNumber || ''}) - Kasi: ${data.speedKmh || 0} km/h`;
+
+    if (markers[data.vehicleId]) {
+      markers[data.vehicleId].setLatLng([lat, lng]).bindPopup(label);
+    } else {
+      markers[data.vehicleId] = L.marker([lat, lng]).addTo(map).bindPopup(label);
+    }
+    map.panTo([lat, lng]);
+  }
+
+  function connectWs() {
+    const socket = new SockJS('/ws-fleet');
+    const stompClient = Stomp.over(socket);
+    stompClient.debug = null;
+    stompClient.connect({}, () => {
+      const badge = document.getElementById('wsStatus');
+      badge.textContent = 'WebSocket: Imeunganishwa';
+      badge.className = 'badge bg-success';
+      stompClient.subscribe('/topic/gps-updates', (msg) => {
+        updateMarker(JSON.parse(msg.body));
+        loadDeliveries();
+      });
+    }, () => {
+      const badge = document.getElementById('wsStatus');
+      badge.textContent = 'WebSocket: Imetenganishwa';
+      badge.className = 'badge bg-danger';
+      setTimeout(connectWs, 4000);
+    });
+  }
+
+  async function sendGps() {
+    const body = {
+      vehicleId: Number(document.getElementById('gpsVehicleId').value),
+      latitude: Number(document.getElementById('gpsLat').value),
+      longitude: Number(document.getElementById('gpsLng').value),
+      speedKmh: Number(document.getElementById('gpsSpeed').value)
+    };
+    const res = await fetch('/api/gps/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json();
+    window.chatHistory = window.chatHistory || [];
+    if (data.answer) { window.chatHistory.push({ role: 'user', text: q }); window.chatHistory.push({ role: 'model', text: data.answer }); }
+    if (res.ok) {
+      updateMarker(data);
+      loadDeliveries();
+    } else {
+      alert(data.error || 'Imeshindikana kutuma GPS');
+    }
+  }
+
+  async function loadDeliveries() {
+    const res = await fetch('/api/deliveries');
+    if (!res.ok) return;
+    const list = await res.json();
+    const tbody = document.querySelector('#deliveriesTable tbody');
+    tbody.innerHTML = list.map(d => `
+      <tr>
+        <td><strong>${d.trackingCode}</strong></td>
+        <td>${d.customerName}</td>
+        <td>${d.weightKg}</td>
+        <td><span class="badge bg-info text-dark">${d.status}</span></td>
+        <td>${d.vehicle ? d.vehicle.plateNumber : '-'}</td>
+        <td>${d.aiEtaMinutes} min</td>
+        <td>${d.aiDelayRisk}%</td>
+      </tr>
+    `).join('');
+  }
+
+  async function createDelivery() {
+    const body = {
+      customerName: document.getElementById('custName').value || 'Mteja Mpya',
+      customerPhone: document.getElementById('custPhone').value || '+255700000000',
+      weightKg: Number(document.getElementById('weightKg').value || 50),
+      pickupAddress: document.getElementById('pickupAddr').value,
+      dropoffAddress: document.getElementById('dropoffAddr').value,
+      pickupLat: Number(document.getElementById('pLat').value),
+      pickupLng: Number(document.getElementById('pLng').value),
+      dropoffLat: Number(document.getElementById('dLat').value),
+      dropoffLng: Number(document.getElementById('dLng').value)
+    };
+    const res = await fetch('/api/deliveries', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    if (res.ok) {
+      loadDeliveries();
+      alert('Oda imesajiliwa!');
+    }
+  }
+
+  async function recommendVehicle() {
+    const w = Number(document.getElementById('weightKg').value || 50);
+    const res = await fetch(`/api/deliveries/recommend-vehicle?weightKg=${w}`);
+    const data = await res.json();
+    window.chatHistory = window.chatHistory || [];
+    if (data.answer) { window.chatHistory.push({ role: 'user', text: q }); window.chatHistory.push({ role: 'model', text: data.answer }); }
+    const box = document.getElementById('aiRecBox');
+    box.textContent = data.plateNumber
+      ? `Gari linalopendekezwa: ${data.plateNumber} (${data.model}, Uwezo: ${data.capacityKg} kg)`
+      : (data.message || 'Hakuna pendekezo.');
+  }
+
+  async function askAi() {
+    const input = document.getElementById('aiQuestion');
+    const q = input.value.trim();
+    if (!q) return;
+    const chat = document.getElementById('chatBox');
+    chat.innerHTML += `<div class="msg-user">${q}</div><div class="msg-typing" id="aiTyping">AI inafikiria (Database + Online)...</div>`;
+    input.value = '';
+    chat.scrollTop = chat.scrollHeight;
+
+    const res = await fetch('/api/ai/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        question: q,
+        role: (JSON.parse(localStorage.getItem('fleetUser') || '{}').role || 'CUSTOMER'),
+        history: (window.chatHistory || []).slice(-10)
+      })
+    });
+    const data = await res.json();
+    window.chatHistory = window.chatHistory || [];
+    if (data.answer) { window.chatHistory.push({ role: 'user', text: q }); window.chatHistory.push({ role: 'model', text: data.answer }); }
+    const typingEl = document.getElementById("aiTyping"); if (typingEl) typingEl.remove(); chat.innerHTML += `<div class="msg-ai">${data.answer || data.error || 'Hakuna jibu'}</div>`;
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  connectWs();
+  loadDeliveries();
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    try {
+        const u = JSON.parse(localStorage.getItem('fleetUser') || 'null');
+        if (u && (u.role === 'ADMIN' || u.role === 'DRIVER')) {
+            const elements = document.querySelectorAll('h1, h2, h3, h4, h5, p, div, span, strong');
+            for (const el of elements) {
+                if (el.children.length === 0 && el.textContent.trim().includes('Sajili Oda')) {
+                    // Panda juu mpaka upate kadi/box ya fomu ya oda (na siyo container kuu yenye AI au Ramani)
+                    let box = el.parentElement;
+                    while (box && box.parentElement && box.parentElement.tagName !== 'BODY') {
+                        const text = box.innerText || '';
+                        if (text.includes('Gemini AI') || text.includes('Live GPS') || text.includes('Ramani')) {
+                            break;
+                        }
+                        if (box.classList.contains('card') || box.tagName === 'SECTION' || box.style.background || box.parentElement.children.length > 1) {
+                            el = box;
+                        }
+                        box = box.parentElement;
+                    }
+                    // Ficha boksi la fomu ya oda
+                    const target = el.closest('.card') || el.closest('section') || el.parentElement;
+                    if (target && !target.innerText.includes('Gemini AI') && !target.innerText.includes('Live GPS')) {
+                        target.style.display = 'none';
+                    }
+                }
+            }
+        }
+    } catch (e) {
+        console.error('Role hide error:', e);
+    }
+});
+</script>
+<script>
+(function setDashboardLink() {
+    const btn = document.getElementById('backToDashBtn');
+    if (!btn) return;
+
+    // Kagua storage yote (localStorage & sessionStorage) kutafuta role ya user
+    let allData = '';
+    for (let i = 0; i < localStorage.length; i++) {
+        allData += ' ' + localStorage.getItem(localStorage.key(i));
+    }
+    for (let i = 0; i < sessionStorage.length; i++) {
+        allData += ' ' + sessionStorage.getItem(sessionStorage.key(i));
+    }
+    allData = allData.toUpperCase();
+
+    if (allData.includes('ADMIN')) {
+        btn.href = '/admin.html';
+    } else if (allData.includes('DRIVER')) {
+        btn.href = '/driver.html';
+    } else if (allData.includes('CUSTOMER')) {
+        btn.href = '/customer.html';
+    } else if (document.referrer && document.referrer.includes('127.0.0.1:8080')) {
+        btn.href = document.referrer;
+    } else {
+        btn.href = '/admin.html';
+    }
+    btn.onclick = null;
+})();
+</script>
+<script>
+// Chuja jedwali la Mizigo / Deliveries kwa Mteja (aone yake tu)
+(function filterDeliveriesForCustomer() {
+    const rawUser = localStorage.getItem('user') || sessionStorage.getItem('user') || '{}';
+    let currentUser = {};
+    try { currentUser = JSON.parse(rawUser); } catch (e) {}
+
+    const role = (currentUser.role || localStorage.getItem('role') || sessionStorage.getItem('role') || '').toUpperCase();
+    const myName = (currentUser.fullName || currentUser.name || localStorage.getItem('fullName') || sessionStorage.getItem('fullName') || '').trim().toLowerCase();
+
+    // Kama ni ADMIN, usifanye filter yoyote (aone mizigo yote)
+    if (role.includes('ADMIN') || !role.includes('CUSTOMER') || !myName) return;
+
+    function applyFilter() {
+        const rows = document.querySelectorAll('table tbody tr');
+        rows.forEach(tr => {
+            const cells = tr.querySelectorAll('td');
+            if (cells.length >= 2) {
+                const customerCell = (cells[1].textContent || '').trim().toLowerCase();
+                if (customerCell && customerCell !== myName) {
+                    tr.style.display = 'none';
+                } else {
+                    tr.style.display = '';
+                }
+            }
+        });
+    }
+
+    // Fanya filter kila mara jedwali linaposasishwa (hata baada ya Refresh)
+    const observer = new MutationObserver(applyFilter);
+    document.addEventListener('DOMContentLoaded', () => {
+        applyFilter();
+        document.querySelectorAll('table tbody').forEach(tb => {
+            observer.observe(tb, { childList: true, subtree: true });
+        });
+    });
+    setInterval(applyFilter, 1000);
+})();
+</script>
+<script>
+// Hakikisha ramani inahamia moja kwa moja alipo dereva (siyo Dar es Salaam tu)
+(function autoFollowVehicle() {
+    let lastLat = null;
+    let lastLng = null;
+
+    const origFetch = window.fetch;
+    window.fetch = async function(...args) {
+        const res = await origFetch.apply(this, args);
+        try {
+            const url = (typeof args[0] === 'string') ? args[0] : (args[0].url || '');
+            if (url.includes('/api/gps') || url.includes('/api/dashboard/vehicles')) {
+                const clone = res.clone();
+                const data = await clone.json();
+                const list = Array.isArray(data) ? data : (data ? [data] : []);
+                const latest = list.find(item => item && item.latitude && item.longitude);
+                if (latest && typeof map !== 'undefined' && map && typeof map.setView === 'function') {
+                    const lat = parseFloat(latest.latitude);
+                    const lng = parseFloat(latest.longitude);
+                    if (!isNaN(lat) && !isNaN(lng) && (lat !== lastLat || lng !== lastLng)) {
+                        lastLat = lat;
+                        lastLng = lng;
+                        map.setView([lat, lng], Math.max(map.getZoom(), 13), { animate: true });
+                    }
+                }
+            }
+        } catch (e) {}
+        return res;
+    };
+})();
+</script>
+
+
+<script>
+(function enforceIndexPrivacy() {
+    const rawUser = localStorage.getItem('user') || sessionStorage.getItem('user') || '{}';
+    let currentUser = {};
+    try { currentUser = JSON.parse(rawUser); } catch (e) {}
+
+    let role = (currentUser.role || localStorage.getItem('role') || sessionStorage.getItem('role') || '').toUpperCase();
+    const myName = (currentUser.fullName || currentUser.name || localStorage.getItem('fullName') || '').trim().toLowerCase();
+
+    if (!role) {
+        let allData = '';
+        for (let i = 0; i < localStorage.length; i++) allData += ' ' + localStorage.getItem(localStorage.key(i));
+        allData = allData.toUpperCase();
+        if (allData.includes('ADMIN')) role = 'ADMIN';
+        else if (allData.includes('DRIVER')) role = 'DRIVER';
+        else if (allData.includes('CUSTOMER')) role = 'CUSTOMER';
+    }
+
+    function applyPrivacy() {
+        // ADMIN: Aone GPS za madereva na wateja wake wote
+        if (role.includes('ADMIN')) return;
+
+        // CUSTOMER:
+        if (role.includes('CUSTOMER')) {
+            // 1. Ficha fomu ya kubadilisha GPS (Tuma GPS) pekee
+            document.querySelectorAll('input').forEach(inp => {
+                const id = (inp.id || '').toLowerCase();
+                if (id.includes('gps') || id.includes('lat') || id.includes('lng') || id.includes('speed') || id.includes('vehicle')) {
+                    const row = inp.closest('div');
+                    if (row && !row.querySelector('#map') && !row.querySelector('table')) {
+                        row.style.display = 'none';
+                    }
+                }
+            });
+
+            // 2. Kwenye jedwali la Mizigo / Deliveries, chuja aone oda ZAKE TU (na gari lake)
+            if (myName) {
+                document.querySelectorAll('table tbody tr').forEach(tr => {
+                    const cells = tr.querySelectorAll('td');
+                    if (cells.length >= 2) {
+                        const custName = (cells[1].textContent || '').trim().toLowerCase();
+                        tr.style.display = (custName === myName) ? '' : 'none';
+                    }
+                });
+            }
+        }
+    }
+
+    document.addEventListener('DOMContentLoaded', applyPrivacy);
+    setTimeout(applyPrivacy, 600);
+    setInterval(applyPrivacy, 1500);
+})();
+</script>
+</body>
+</html>

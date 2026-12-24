@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="sw">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Portal — Fleet Logistics</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f0fdf4; color: #0f172a; display: flex; min-height: 100vh; }
+        .sidebar { width: 240px; background: #14532d; color: #dcfce7; display: flex; flex-direction: column; flex-shrink: 0; }
+        .sidebar-brand { padding: 20px; font-size: 1.15rem; font-weight: bold; color: #fff; border-bottom: 1px solid #166534; }
+        .sidebar nav { flex: 1; padding: 12px 0; }
+        .sidebar nav a { display: block; padding: 12px 20px; color: #dcfce7; text-decoration: none; cursor: pointer; transition: background 0.2s; }
+        .sidebar nav a:hover, .sidebar nav a.active { background: #15803d; color: #fff; border-left: 4px solid #86efac; padding-left: 16px; }
+        .sidebar-footer { padding: 16px 20px; border-top: 1px solid #166534; }
+        .btn-logout { width: 100%; padding: 9px; background: #dc2626; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+        header { background: #fff; padding: 14px 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: center; }
+        .content { padding: 24px; max-width: 1050px; width: 100%; }
+        .card { background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); overflow-x: auto; }
+        .section { display: none; }
+        .section.active { display: block; }
+        .btn-green { display: inline-block; padding: 7px 12px; background: #16a34a; color: #fff; border: none; border-radius: 6px; text-decoration: none; cursor: pointer; font-size: 0.85rem; }
+        .btn-blue { display: inline-block; padding: 7px 12px; background: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 0.85rem; margin-right: 4px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { text-align: left; padding: 10px; border-bottom: 1px solid #e2e8f0; font-size: 0.9rem; }
+        th { background: #f0fdf4; color: #166534; }
+        .badge { padding: 4px 8px; border-radius: 12px; font-size: 0.78rem; font-weight: bold; background: #e2e8f0; }
+    </style>
+  <link rel="stylesheet" href="/css/theme.css">
+</head>
+<body>
+<aside class="sidebar">
+    <div class="sidebar-brand">Fleet Logistics<br><small style="color:#bbf7d0;font-weight:normal;">PORTAL YA DEREVA</small></div>
+    <nav>
+        <a class="active" onclick="showTab('trips', this)">Safari & Mizigo</a>
+        <a onclick="showTab('gps', this)">Tuma GPS</a>
+        <a href="/">Ramani ya Moja kwa Moja</a>
+    </nav>
+    <div class="sidebar-footer">
+        <div id="userInfo" style="font-size:0.85rem;margin-bottom:10px;color:#bbf7d0;"></div>
+        <button class="btn-logout" onclick="logout()">Toka</button>
+    </div>
+</aside>
+
+<div class="main">
+    <header>
+        <strong id="pageTitle">Safari & Mizigo</strong>
+        <a class="btn-green" href="/">Tuma GPS & Ramani</a>
+    </header>
+    <div class="content">
+        <div id="trips" class="section active">
+            <div class="card">
+                <h3>Orodha ya Mizigo (MySQL)</h3>
+                <table>
+                    <thead>
+                        <tr><th>Tracking Code</th><th>Mteja</th><th>Gari</th><th>Hali</th><th>ETA</th><th>Hatua</th></tr>
+                    </thead>
+                    <tbody id="tripsBody"></tbody>
+                </table>
+            </div>
+        </div>
+        <div id="gps" class="section">
+            <!-- Auto-GPS Real-Time Tracking Card -->
+<div id="autoGpsCard" style="background:#fff;border-radius:10px;padding:18px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,0.08);border-top:4px solid #1B365D;">
+    <h3 style="margin:0 0 6px 0;color:#1B365D;">Auto-GPS Tracking (Real-Time)</h3>
+    <p style="margin:0 0 12px 0;font-size:0.88rem;color:#475569;">Washa ili kifaa chako kitume eneo la gari kiotomatiki kila sekunde 5 bila kuandika coordinates kwa mkono.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+        <label style="font-size:0.85rem;font-weight:600;color:#1B365D;">Vehicle ID:</label>
+        <input id="autoGpsVehicleId" type="number" value="1" min="1" style="width:75px;padding:7px;border:1px solid #cbd5e1;border-radius:6px;" />
+        <button id="btnStartGps" onclick="startAutoGps()" style="background:#1B365D;color:#fff;border:none;padding:8px 16px;border-radius:7px;cursor:pointer;font-weight:600;">Anza Auto-GPS</button>
+        <button id="btnStopGps" onclick="stopAutoGps()" disabled style="background:#A61C1C;color:#fff;border:none;padding:8px 16px;border-radius:7px;cursor:pointer;font-weight:600;opacity:0.5;">Simamisha</button>
+    </div>
+    <div id="autoGpsStatus" style="margin-top:10px;font-size:0.88rem;color:#475569;">Hali: Haijawashwa</div>
+</div>
+            <div class="card">
+                <h3>Tuma GPS ya Gari</h3>
+                <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:10px; margin:12px 0;">
+                    <select id="gpsVehicle" style="padding:8px;"></select>
+                    <input id="gpsLat" type="number" step="0.000001" value="-6.7924" placeholder="Latitude" style="padding:8px;">
+                    <input id="gpsLng" type="number" step="0.000001" value="39.2083" placeholder="Longitude" style="padding:8px;">
+                    <input id="gpsSpeed" type="number" step="1" value="45" placeholder="Speed (km/h)" style="padding:8px;">
+                </div>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+                    <button class="btn-blue" onclick="useBrowserGps()">Chukua GPS ya Kifaa</button>
+                    <button class="btn-green" onclick="sendGpsUpdate()">Tuma GPS Sasa</button>
+                    <span id="gpsMsg" style="font-weight:bold;"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const user = JSON.parse(localStorage.getItem('fleetUser') || 'null');
+    if (!user) window.location.href = '/login.html';
+    document.getElementById('userInfo').innerText = user.fullName + ' (' + user.role + ')';
+    function logout() { localStorage.removeItem('fleetUser'); window.location.href = '/login.html'; }
+    function showTab(id, el) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        document.querySelectorAll('.sidebar nav a').forEach(a => a.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('pageTitle').innerText = el.innerText;
+        if (id === 'trips') loadTrips();
+    }
+
+    async function loadTrips() {
+        const res = await fetch('/api/dashboard/deliveries');
+        const list = await res.json();
+        document.getElementById('tripsBody').innerHTML = list.map(d => `
+            <tr>
+                <td><b>${d.trackingCode}</b></td>
+                <td>${d.customerName}</td>
+                <td>${d.vehicle}</td>
+                <td><span class="badge">${d.status}</span></td>
+                <td>${d.etaMinutes} min</td>
+                <td>
+                    ${(d.status === 'PENDING' || d.status === 'ASSIGNED') ? `<button class="btn-blue" onclick="setStatus('${d.trackingCode}','IN_TRANSIT')">Anza Safari</button>` : ''}
+                    ${d.status === 'IN_TRANSIT' ? `<button class="btn-green" onclick="setStatus('${d.trackingCode}','DELIVERED')">Imefika</button>` : ''}
+                </td>
+            </tr>
+        `).join('');
+    }
+
+        async function loadGpsVehicles() {
+        const sel = document.getElementById('gpsVehicle');
+        if (!sel) return;
+        try {
+            const res = await fetch('/api/dashboard/vehicles');
+            const list = await res.json();
+            sel.innerHTML = list.map(v => `<option value="${v.vehicleId}">${v.plateNumber} (${v.status})</option>`).join('');
+        } catch (e) {
+            sel.innerHTML = '<option value="">Imeshindikana kupakia magari</option>';
+        }
+    }
+
+    function useBrowserGps() {
+        const msg = document.getElementById('gpsMsg');
+        if (!navigator.geolocation) {
+            msg.style.color = '#dc2626';
+            msg.innerText = 'Kivinjari hakisapoti GPS.';
+            return;
+        }
+        msg.style.color = '#2563eb';
+        msg.innerText = 'Inatafuta eneo...';
+        navigator.geolocation.getCurrentPosition(pos => {
+            document.getElementById('gpsLat').value = pos.coords.latitude.toFixed(6);
+            document.getElementById('gpsLng').value = pos.coords.longitude.toFixed(6);
+            document.getElementById('gpsSpeed').value = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
+            msg.style.color = '#16a34a';
+            msg.innerText = 'GPS imepatikana!';
+        }, err => {
+            msg.style.color = '#dc2626';
+            msg.innerText = 'Kosa la GPS: ' + err.message;
+        });
+    }
+
+    async function sendGpsUpdate() {
+        const msg = document.getElementById('gpsMsg');
+        const vehicleId = parseInt(document.getElementById('gpsVehicle').value || '0', 10);
+        const latitude = parseFloat(document.getElementById('gpsLat').value);
+        const longitude = parseFloat(document.getElementById('gpsLng').value);
+        const speedKmh = parseFloat(document.getElementById('gpsSpeed').value || '0');
+
+        if (!vehicleId || isNaN(latitude) || isNaN(longitude)) {
+            msg.style.color = '#dc2626';
+            msg.innerText = 'Chagua gari na uweke Latitude/Longitude sahihi.';
+            return;
+        }
+
+        try {
+            const res = await fetch('/api/gps/update', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ vehicleId, latitude, longitude, speedKmh })
+            });
+            if (res.ok) {
+                const data = await res.json();
+                msg.style.color = '#16a34a';
+                msg.innerText = 'Imetumwa! ' + data.plateNumber + ' (' + data.latitude + ', ' + data.longitude + ')';
+            } else {
+                msg.style.color = '#dc2626';
+                msg.innerText = 'Imeshindikana kutuma (status ' + res.status + ').';
+            }
+        } catch (err) {
+            msg.style.color = '#dc2626';
+            msg.innerText = 'Hitilafu: ' + err.message;
+        }
+    }
+
+    loadGpsVehicles();
+    async function setStatus(code, status) {
+        await fetch('/api/dashboard/deliveries/' + encodeURIComponent(code) + '/status', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status })
+        });
+        loadTrips();
+    }
+
+    loadTrips();
+</script>
+
+<script>
+let gpsWatchId = null;
+let lastGpsSent = 0;
+
+function startAutoGps() {
+    const status = document.getElementById('autoGpsStatus');
+    const btnStart = document.getElementById('btnStartGps');
+    const btnStop = document.getElementById('btnStopGps');
+    const vehicleId = parseInt(document.getElementById('autoGpsVehicleId').value || '1', 10);
+
+    if (!navigator.geolocation) {
+        status.innerHTML = '<span style="color:#991b1b;">Kivinjari hiki hakisaidii GPS (Geolocation).</span>';
+        return;
+    }
+
+    status.innerHTML = '<span style="color:#0369a1;">Inatafuta mawimbi ya GPS...</span>';
+    btnStart.disabled = true;
+    btnStart.style.opacity = '0.5';
+    btnStop.disabled = false;
+    btnStop.style.opacity = '1';
+
+    gpsWatchId = navigator.geolocation.watchPosition(
+        async (pos) => {
+            const now = Date.now();
+            // Tuma kila sekunde 5 ili kuzuia kuijaza server maombi mengi mno
+            if (now - lastGpsSent < 5000) return;
+            lastGpsSent = now;
+
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            const speedKmh = pos.coords.speed ? Math.round(pos.coords.speed * 3.6) : 0;
+
+            try {
+                const res = await fetch('/api/gps/update', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        vehicleId: vehicleId,
+                        latitude: lat,
+                        longitude: lng,
+                        speedKmh: speedKmh
+                    })
+                });
+                if (res.ok) {
+                    status.innerHTML = `<span style="color:#166534;font-weight:600;">&#9989; Inatuma moja kwa moja!</span> Lat: ${lat.toFixed(5)}, Lng: ${lng.toFixed(5)} | Kasi: ${speedKmh} km/h`;
+                } else {
+                    status.innerHTML = `<span style="color:#991b1b;">Imeshindwa kutuma GPS (HTTP ${res.status})</span>`;
+                }
+            } catch (e) {
+                status.innerHTML = `<span style="color:#991b1b;">Hitilafu ya mtandao: ${e.message}</span>`;
+            }
+        },
+        (err) => {
+            status.innerHTML = `<span style="color:#991b1b;">Hitilafu ya GPS: ${err.message}</span>`;
+        },
+        { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
+    );
+}
+
+function stopAutoGps() {
+    if (gpsWatchId !== null) {
+        navigator.geolocation.clearWatch(gpsWatchId);
+        gpsWatchId = null;
+    }
+    document.getElementById('btnStartGps').disabled = false;
+    document.getElementById('btnStartGps').style.opacity = '1';
+    document.getElementById('btnStopGps').disabled = true;
+    document.getElementById('btnStopGps').style.opacity = '0.5';
+    document.getElementById('autoGpsStatus').innerHTML = 'Hali: <span style="color:#475569;">Imesimamishwa</span>';
+}
+</script>
+</body>
+</html>
