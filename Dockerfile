@@ -27,15 +27,15 @@ USER spring
 EXPOSE 8080
 
 # Build label forces Coolify to detect a new build fingerprint and rebuild
-LABEL com.fleet.build.version="20261224-2"
+LABEL com.fleet.build.version="20261224-3"
 
 ENV SPRING_PROFILES_ACTIVE=prod
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75.0 -Djava.security.egd=file:/dev/./urandom"
 
 # Healthcheck so Coolify/Traefik knows when the app is ready.
-# Spring Boot has no default actuator endpoint, so we check if port 8080 accepts connections.
-HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=5 \
-  CMD wget --spider -q http://localhost:8080/ || exit 1
+# Uses a TCP socket check instead of wget/curl (which aren't in eclipse-temurin:17-jre).
+HEALTHCHECK --interval=15s --timeout=5s --start-period=90s --retries=10 \
+  CMD (exec 3<>/dev/tcp/127.0.0.1/8080) >/dev/null 2>&1 || exit 1
 
 # Always listen on port 8080 (Coolify's Traefik proxy routes to this port).
 # Do NOT use ${PORT} — Coolify may inject a different PORT that Traefik doesn't expect.
